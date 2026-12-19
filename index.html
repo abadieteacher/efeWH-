@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WH-Questions : Maîtrise des mots interrogatifs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Configuration des polices */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #0f172a;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Conteneur 16/9 strict qui s'adapte à l'écran sans déborder */
+        .stage-wrapper {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+            box-sizing: border-box;
+        }
+        .aspect-16-9 {
+            width: 100%;
+            max-width: calc((100vh - 1rem) * 16 / 9);
+            height: auto;
+            max-height: calc(100vh - 1rem);
+            aspect-ratio: 16 / 9;
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            container-type: size;
+        }
+
+        /* Animations douces et dynamiques */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        @keyframes bounceSuccess {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes pulseSlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.03); }
+        }
+
+        .animate-pop { animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+        .animate-bounce-once { animation: bounceSuccess 0.5s ease-in-out; }
+        .animate-pulse-slow { animation: pulseSlow 2s infinite; }
+
+        /* Cartes retournables pour le mémo */
+        .memo-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .memo-card:hover {
+            transform: translateY(-4px);
+        }
+
+        /* Effet tactile sur les boutons */
+        .btn-3d {
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+        }
+
+        /* Tailles de texte adaptatives basées sur le conteneur 16/9 (cqw) */
+        .text-hero { font-size: clamp(1.8rem, 5cqw, 4.5rem); line-height: 1.1; }
+        .text-title { font-size: clamp(1.2rem, 3cqw, 2.8rem); line-height: 1.2; }
+        .text-question { font-size: clamp(1.1rem, 2.8cqw, 2.6rem); line-height: 1.3; }
+        .text-answer { font-size: clamp(0.95rem, 2cqw, 1.8rem); line-height: 1.3; }
+        .text-btn-wh { font-size: clamp(0.9rem, 2.2cqw, 2rem); }
+        .text-body-adaptive { font-size: clamp(0.75rem, 1.4cqw, 1.25rem); }
+        .text-small-adaptive { font-size: clamp(0.65rem, 1.1cqw, 1rem); }
+    </style>
+</head>
+<body>
+
+<div class="stage-wrapper">
+    <!-- Cadre Principal 16/9 -->
+    <main id="app-stage" class="aspect-16-9 rounded-2xl md:rounded-3xl flex flex-col justify-between border-4 border-white/80">
+        
+        <!-- Barre supérieure (Header discret et fonctionnel) -->
+        <header class="w-full px-[3%] py-[1.8%] flex items-center justify-between bg-white/70 backdrop-blur-md border-b border-indigo-100 z-20 shrink-0">
+            <!-- Logo / Titre -->
+            <div class="flex items-center gap-[1cqw] cursor-pointer" onclick="goHome()">
+                <div class="w-[3.2cqw] h-[3.2cqw] min-w-[28px] min-h-[28px] rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-display font-bold shadow-md text-body-adaptive">
+                    ?
+                </div>
+                <span class="font-display font-bold text-slate-800 tracking-tight text-body-adaptive">
+                    WH-Questions <span class="text-indigo-600 hidden sm:inline">Lab</span>
+                </span>
+            </div>
+
+            <!-- Badge de mode actif (centré) -->
+            <div id="header-badge" class="hidden px-[1.8cqw] py-[0.4cqw] rounded-full bg-indigo-100 text-indigo-800 font-bold text-small-adaptive shadow-inner">
+                Mode
+            </div>
+
+            <!-- Contrôles : Accueil, Son, Plein écran -->
+            <div class="flex items-center gap-[0.8cqw]">
+                <button id="btn-home" onclick="goHome()" title="Retour à l'accueil"
+                    class="hidden px-[1.2cqw] py-[0.5cqw] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-small-adaptive transition flex items-center gap-1 shadow-sm border border-slate-200">
+                    <svg class="w-[1.4cqw] h-[1.4cqw] min-w-[14px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Accueil</span>
+                </button>
+
+                <button id="btn-sound" onclick="toggleSound()" title="Activer / Couper le son"
+                    class="p-[0.6cqw] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shadow-sm border border-slate-200 flex items-center justify-center">
+                    <svg id="icon-sound-on" class="w-[1.5cqw] h-[1.5cqw] min-w-[16px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                    <svg id="icon-sound-off" class="hidden w-[1.5cqw] h-[1.5cqw] min-w-[16px] text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+                </button>
+
+                <button id="btn-fullscreen" onclick="toggleFullscreen()" title="Plein écran (Vidéoprojecteur)"
+                    class="p-[0.6cqw] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shadow-sm border border-slate-200 flex items-center justify-center">
+                    <svg class="w-[1.5cqw] h-[1.5cqw] min-w-[16px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Zone de contenu dynamique -->
+        <div id="view-container" class="flex-1 w-full h-full relative overflow-hidden flex flex-col justify-center items-center px-[3%] py-[2%]">
+            
+            <!-- ==================== VUE 1 : ACCUEIL ==================== -->
+            <section id="view-home" class="w-full h-full flex flex-col items-center justify-center gap-[3cqw] animate-pop">
+                <div class="text-center">
+                    <div class="flex items-center justify-center gap-[0.8cqw] mb-[1cqw] flex-wrap">
+                        <span class="px-[1cqw] py-[0.3cqw] rounded-lg bg-blue-500 text-white font-display font-bold text-small-adaptive shadow-sm">Who</span>
+                        <span class="px-[1cqw] py-[0.3cqw] rounded-lg bg-emerald-500 text-white font-display font-bold text-small-adaptive shadow-sm">Where</span>
+                        <span class="px-[1cqw] py-[0.3cqw] rounded-lg bg-amber-500 text-white font-display font-bold text-small-adaptive shadow-sm">When</span>
+                        <span class="px-[1cqw] py-[0.3cqw] rounded-lg bg-violet-500 text-white font-display font-bold text-small-adaptive shadow-sm">What</span>
+                        <span class="px-[1cqw] py-[0.3cqw] rounded-lg bg-rose-500 text-white font-display font-bold text-small-adaptive shadow-sm">Why</span>
+                        <span class="px-[1cqw] py-[0.3cqw] rounded-lg bg-cyan-500 text-white font-display font-bold text-small-adaptive shadow-sm">How</span>
+                    </div>
+                    <h1 class="font-display font-bold text-slate-800 text-hero tracking-tight">
+                        Les mots interrogatifs
+                    </h1>
+                    <p class="text-slate-600 font-semibold text-body-adaptive mt-[0.5cqw]">
+                        Choisissez une activité pour s'entraîner en classe !
+                    </p>
+                </div>
+
+                <!-- 3 Cartes de modes -->
+                <div class="grid grid-cols-3 gap-[2.5cqw] w-full max-w-[90%]">
+                    <!-- Mémo -->
+                    <button onclick="openMemo()" class="btn-3d bg-white hover:bg-indigo-50 border-2 border-indigo-200 border-b-[6px] border-b-indigo-400 rounded-3xl p-[2.2cqw] flex flex-col items-center text-center shadow-lg group">
+                        <div class="w-[5.5cqw] h-[5.5cqw] min-w-[44px] min-h-[44px] rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-[3cqw] mb-[1cqw] group-hover:scale-110 transition">
+                            💡
+                        </div>
+                        <h2 class="font-display font-bold text-slate-800 text-title">Mémo</h2>
+                        <p class="text-slate-500 text-small-adaptive font-semibold mt-[0.4cqw]">6 cartes interactives avec exemples audio</p>
+                    </button>
+
+                    <!-- Quiz Express -->
+                    <button onclick="startQuiz('express')" class="btn-3d bg-gradient-to-b from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 border-2 border-blue-400 border-b-[6px] border-b-indigo-900 rounded-3xl p-[2.2cqw] flex flex-col items-center text-center shadow-xl text-white group">
+                        <div class="w-[5.5cqw] h-[5.5cqw] min-w-[44px] min-h-[44px] rounded-2xl bg-white/20 flex items-center justify-center text-[3cqw] mb-[1cqw] group-hover:scale-110 transition">
+                            🎯
+                        </div>
+                        <h2 class="font-display font-bold text-title">Quiz Express</h2>
+                        <p class="text-blue-100 text-small-adaptive font-semibold mt-[0.4cqw]">12 questions • Explications & score</p>
+                    </button>
+
+                    <!-- Chrono 60s -->
+                    <button onclick="startQuiz('chrono')" class="btn-3d bg-white hover:bg-amber-50 border-2 border-amber-200 border-b-[6px] border-b-amber-500 rounded-3xl p-[2.2cqw] flex flex-col items-center text-center shadow-lg group">
+                        <div class="w-[5.5cqw] h-[5.5cqw] min-w-[44px] min-h-[44px] rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-[3cqw] mb-[1cqw] group-hover:scale-110 transition">
+                            ⚡
+                        </div>
+                        <h2 class="font-display font-bold text-slate-800 text-title">Chrono 60s</h2>
+                        <p class="text-slate-500 text-small-adaptive font-semibold mt-[0.4cqw]">
+                            Record : <span id="home-best-score" class="text-amber-600 font-bold">0</span> pts
+                        </p>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== VUE 2 : MÉMO / RAPPEL ==================== -->
+            <section id="view-memo" class="hidden w-full h-full flex flex-col justify-between py-[0.5cqw] animate-pop">
+                <div class="text-center mb-[1cqw]">
+                    <p class="text-slate-600 font-bold text-body-adaptive">
+                        Cliquez sur une carte pour afficher un exemple de question et réponse 👇
+                    </p>
+                </div>
+
+                <!-- Grille 3x2 des 6 mots interrogatifs -->
+                <div id="memo-grid" class="grid grid-cols-3 grid-rows-2 gap-[1.8cqw] flex-1 w-full">
+                    <!-- Généré par JS -->
+                </div>
+            </section>
+
+            <!-- ==================== VUE 3 : QUIZ EXPRESS / CHRONO ==================== -->
+            <section id="view-quiz" class="hidden w-full h-full flex flex-col justify-between animate-pop">
+                <!-- Barre de stats du quiz -->
+                <div class="w-full flex items-center justify-between gap-[2cqw] mb-[1cqw] shrink-0">
+                    <!-- Progression ou Timer -->
+                    <div class="flex-1 flex items-center gap-[1cqw]">
+                        <div id="quiz-progress-label" class="font-display font-bold text-slate-700 text-body-adaptive whitespace-nowrap">
+                            1 / 12
+                        </div>
+                        <div class="flex-1 h-[1.2cqw] min-h-[10px] bg-slate-200 rounded-full overflow-hidden shadow-inner">
+                            <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-blue-500 transition-all duration-300 rounded-full" style="width: 8%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Série (Streak) -->
+                    <div class="px-[1.2cqw] py-[0.4cqw] rounded-xl bg-amber-100 text-amber-800 font-display font-bold text-body-adaptive flex items-center gap-[0.4cqw] shadow-sm">
+                        <span>🔥</span>
+                        <span id="quiz-streak">0</span>
+                    </div>
+
+                    <!-- Score -->
+                    <div class="px-[1.2cqw] py-[0.4cqw] rounded-xl bg-emerald-100 text-emerald-800 font-display font-bold text-body-adaptive flex items-center gap-[0.4cqw] shadow-sm">
+                        <span>Score :</span>
+                        <span id="quiz-score">0</span>
+                    </div>
+                </div>
+
+                <!-- Zone Question / Réponse -->
+                <div id="question-card" class="flex-1 w-full bg-white rounded-3xl shadow-lg border-2 border-indigo-100 flex flex-col items-center justify-center p-[2.5cqw] relative overflow-hidden">
+                    <!-- Question avec le trou -->
+                    <div class="text-center w-full max-w-[92%]">
+                        <p id="q-english" class="font-display font-bold text-slate-800 text-question tracking-tight">
+                            <span id="q-blank" class="inline-block min-w-[10cqw] px-[1.5cqw] py-[0.2cqw] border-b-4 border-indigo-400 bg-indigo-50 text-indigo-600 rounded-t-xl mx-1">?</span>
+                            is your English teacher?
+                        </p>
+                        <!-- Réponse indice -->
+                        <div class="mt-[1.8cqw] inline-flex items-center gap-[0.8cqw] px-[2cqw] py-[0.7cqw] rounded-2xl bg-slate-100 border border-slate-200 text-slate-700 font-bold text-answer">
+                            <span class="text-indigo-500">➜</span>
+                            <span id="q-answer">Mr. Smith.</span>
+                        </div>
+                    </div>
+
+                    <!-- Bandeau d'explication (apparaît après clic) -->
+                    <div id="feedback-banner" class="hidden mt-[1.8cqw] px-[2cqw] py-[0.8cqw] rounded-2xl font-bold text-body-adaptive text-center max-w-[90%] shadow-md animate-pop flex items-center gap-[1cqw]">
+                        <span id="feedback-icon" class="text-[1.8cqw]"></span>
+                        <span id="feedback-text"></span>
+                    </div>
+
+                    <!-- Bouton Suivant (visible en mode Quiz Express après réponse) -->
+                    <button id="btn-next-question" onclick="nextQuestion()" class="hidden mt-[1.5cqw] btn-3d px-[3cqw] py-[0.8cqw] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-body-adaptive shadow-lg border-b-4 border-indigo-900">
+                        Question suivante ➜
+                    </button>
+                </div>
+
+                <!-- Les 6 boutons WH-Questions -->
+                <div id="wh-buttons-grid" class="grid grid-cols-6 gap-[1.2cqw] w-full mt-[1.8cqw] shrink-0">
+                    <!-- Généré par JS -->
+                </div>
+            </section>
+
+            <!-- ==================== VUE 4 : RÉSULTATS ==================== -->
+            <section id="view-result" class="hidden w-full h-full flex flex-col items-center justify-center gap-[2cqw] animate-pop">
+                <div id="result-emoji" class="text-[6cqw] leading-none animate-bounce-once">🏆</div>
+                <div class="text-center">
+                    <h2 id="result-title" class="font-display font-bold text-slate-800 text-hero">Bravo !</h2>
+                    <p id="result-subtitle" class="text-slate-600 font-bold text-body-adaptive mt-[0.4cqw]">
+                        Vous maîtrisez bien les mots interrogatifs.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-[3cqw] bg-white px-[4cqw] py-[1.8cqw] rounded-3xl shadow-md border-2 border-indigo-100">
+                    <div class="text-center">
+                        <p class="text-slate-400 font-bold text-small-adaptive uppercase">Score Final</p>
+                        <p id="result-score" class="font-display font-bold text-indigo-600 text-title">10 / 12</p>
+                    </div>
+                    <div class="w-px h-[4cqw] bg-slate-200"></div>
+                    <div class="text-center">
+                        <p class="text-slate-400 font-bold text-small-adaptive uppercase">Meilleure Série</p>
+                        <p id="result-streak" class="font-display font-bold text-amber-500 text-title">🔥 5</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-[1.8cqw] mt-[0.5cqw]">
+                    <button onclick="replayCurrentMode()" class="btn-3d px-[3cqw] py-[1cqw] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-body-adaptive shadow-lg border-b-4 border-indigo-900">
+                        🔄 Rejouer
+                    </button>
+                    <button onclick="goHome()" class="btn-3d px-[3cqw] py-[1cqw] rounded-2xl bg-white hover:bg-slate-50 text-slate-700 font-display font-bold text-body-adaptive shadow-md border-2 border-slate-200 border-b-4 border-b-slate-300">
+                        🏠 Menu Principal
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<script>
+    // ==================== DONNÉES PÉDAGOGIQUES ====================
+    const WH_WORDS = [
+        {
+            key: 'Who',
+            fr: 'Qui ?',
+            tag: 'Personne',
+            icon: '👤',
+            bg: 'bg-blue-500',
+            hover: 'hover:bg-blue-600',
+            border: 'border-blue-700',
+            lightBg: 'bg-blue-50',
+            text: 'text-blue-700',
+            exampleQ: 'Who is your best friend?',
+            exampleA: 'Leo is my best friend.',
+            tip: 'Utilise WHO pour demander une personne.'
+        },
+        {
+            key: 'Where',
+            fr: 'Où ?',
+            tag: 'Lieu',
+            icon: '📍',
+            bg: 'bg-emerald-500',
+            hover: 'hover:bg-emerald-600',
+            border: 'border-emerald-700',
+            lightBg: 'bg-emerald-50',
+            text: 'text-emerald-700',
+            exampleQ: 'Where do you live?',
+            exampleA: 'I live in Paris.',
+            tip: 'Utilise WHERE pour demander un lieu.'
+        },
+        {
+            key: 'When',
+            fr: 'Quand ?',
+            tag: 'Moment / Date',
+            icon: '⏰',
+            bg: 'bg-amber-500',
+            hover: 'hover:bg-amber-600',
+            border: 'border-amber-700',
+            lightBg: 'bg-amber-50',
+            text: 'text-amber-700',
+            exampleQ: 'When is your birthday?',
+            exampleA: 'It is in May.',
+            tip: 'Utilise WHEN pour demander un moment ou une date.'
+        },
+        {
+            key: 'What',
+            fr: 'Quoi ? / Que ?',
+            tag: 'Chose / Action',
+            icon: '📦',
+            bg: 'bg-violet-500',
+            hover: 'hover:bg-violet-600',
+            border: 'border-violet-700',
+            lightBg: 'bg-violet-50',
+            text: 'text-violet-700',
+            exampleQ: 'What is your favourite colour?',
+            exampleA: 'Blue!',
+            tip: 'Utilise WHAT pour une chose, une idée ou une action.'
+        },
+        {
+            key: 'Why',
+            fr: 'Pourquoi ?',
+            tag: 'Raison (Because)',
+            icon: '❓',
+            bg: 'bg-rose-500',
+            hover: 'hover:bg-rose-600',
+            border: 'border-rose-700',
+            lightBg: 'bg-rose-50',
+            text: 'text-rose-700',
+            exampleQ: 'Why are you happy?',
+            exampleA: 'Because it is Friday!',
+            tip: 'Utilise WHY pour demander une raison (réponse avec "because").'
+        },
+        {
+            key: 'How',
+            fr: 'Comment ?',
+            tag: 'Manière / Moyen',
+            icon: '🛠️',
+            bg: 'bg-cyan-500',
+            hover: 'hover:bg-cyan-600',
+            border: 'border-cyan-700',
+            lightBg: 'bg-cyan-50',
+            text: 'text-cyan-700',
+            exampleQ: 'How do you go to school?',
+            exampleA: 'I go by bus.',
+            tip: 'Utilise HOW pour la manière, le moyen ou l\'état.'
+        }
+    ];
+
+    // Banque de 24 questions niveau 6ème / 5ème
+    const QUESTIONS_BANK = [
+        // WHO
+        { q: "is your English teacher?", a: "Mr. Smith.", w: "Who", exp: "Mr. Smith est une personne → Who (Qui ?)." },
+        { q: "is knocking at the door?", a: "My brother Tom.", w: "Who", exp: "Mon frère Tom est une personne → Who (Qui ?)." },
+        { q: "plays football in the garden?", a: "Sarah and Lucas.", w: "Who", exp: "Sarah et Lucas sont des personnes → Who (Qui ?)." },
+        { q: "is your favourite singer?", a: "Dua Lipa!", w: "Who", exp: "Dua Lipa est une personne → Who (Qui ?)." },
+        // WHERE
+        { q: "is my backpack?", a: "Under the desk.", w: "Where", exp: "Sous le bureau indique un lieu → Where (Où ?)." },
+        { q: "do you live?", a: "In Lyon, France.", w: "Where", exp: "À Lyon indique un lieu → Where (Où ?)." },
+        { q: "is the swimming pool?", a: "Next to the park.", w: "Where", exp: "À côté du parc indique un lieu → Where (Où ?)." },
+        { q: "are the students?", a: "In the library.", w: "Where", exp: "Dans la bibliothèque est un lieu → Where (Où ?)." },
+        // WHEN
+        { q: "is your birthday?", a: "On October 14th.", w: "When", exp: "Le 14 octobre est une date → When (Quand ?)." },
+        { q: "does school start?", a: "At 8:30 in the morning.", w: "When", exp: "8h30 indique un moment → When (Quand ?)." },
+        { q: "do you play tennis?", a: "Every Wednesday.", w: "When", exp: "Chaque mercredi indique un moment → When (Quand ?)." },
+        { q: "are we going to London?", a: "Next summer!", w: "When", exp: "L'été prochain est un moment → When (Quand ?)." },
+        // WHAT
+        { q: "is your favourite animal?", a: "I love dolphins.", w: "What", exp: "On parle d'une chose/préférence → What (Quel / Quoi ?)." },
+        { q: "are you eating?", a: "A cheese sandwich.", w: "What", exp: "Un sandwich est une chose → What (Qu'est-ce que ?)." },
+        { q: "time is it?", a: "It's ten o'clock.", w: "What", exp: "Pour demander l'heure en anglais : What time is it?" },
+        { q: "is your dog's name?", a: "His name is Max.", w: "What", exp: "On demande un nom / une information → What." },
+        // WHY
+        { q: "are you smiling?", a: "Because I got a 20/20!", w: "Why", exp: "La réponse commence par 'Because' → Why (Pourquoi ?)." },
+        { q: "is she wearing a coat?", a: "Because it's cold today.", w: "Why", exp: "On donne une raison avec 'because' → Why (Pourquoi ?)." },
+        { q: "are you late?", a: "Because I missed the bus.", w: "Why", exp: "La réponse explique une cause → Why (Pourquoi ?)." },
+        { q: "do you like art?", a: "Because I love drawing.", w: "Why", exp: "On exprime une raison → Why (Pourquoi ?)." },
+        // HOW
+        { q: "do you go to school?", a: "By bike.", w: "How", exp: "À vélo indique un moyen de transport → How (Comment ?)." },
+        { q: "are you today?", a: "I'm fine, thank you!", w: "How", exp: "On demande comment la personne va → How (Comment ?)." },
+        { q: "do you spell 'school'?", a: "S-C-H-O-O-L.", w: "How", exp: "On demande la manière d'écrire → How (Comment ?)." },
+        { q: "is the weather?", a: "It is sunny and warm.", w: "How", exp: "On demande l'état du temps → How (Comment ?)." }
+    ];
+
+    // ==================== ÉTAT GLOBAL ====================
+    let currentMode = 'home'; // 'home', 'memo', 'express', 'chrono'
+    let soundEnabled = true;
+    let quizQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let isAnswered = false;
+    let timerInterval = null;
+    let timeLeft = 60;
+    let bestChronoScore = parseInt(localStorage.getItem('wh_best_chrono') || '0', 10);
+
+    // ==================== SYSTÈME SONORE (Tone.js) ====================
+    let synth = null;
+    function ensureAudio() {
+        if (!synth && typeof Tone !== 'undefined') {
+            synth = new Tone.PolySynth(Tone.Synth).toDestination();
+        }
+        if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+            Tone.start();
+        }
+    }
+
+    function playSound(type) {
+        if (!soundEnabled) return;
+        try {
+            ensureAudio();
+            if (!synth) return;
+            const now = Tone.now();
+            if (type === 'correct') {
+                synth.triggerAttackRelease("C5", "0.1", now);
+                synth.triggerAttackRelease("E5", "0.1", now + 0.08);
+                synth.triggerAttackRelease("G5", "0.2", now + 0.16);
+            } else if (type === 'wrong') {
+                synth.triggerAttackRelease("A3", "0.15", now);
+                synth.triggerAttackRelease("G#3", "0.25", now + 0.12);
+            } else if (type === 'click') {
+                synth.triggerAttackRelease("F5", "0.05", now);
+            } else if (type === 'win') {
+                synth.triggerAttackRelease(["C5", "E5", "G5"], "0.25", now);
+                synth.triggerAttackRelease(["G5", "C6"], "0.4", now + 0.25);
+            }
+        } catch (e) {
+            // Ignorer si l'audio est bloqué
+        }
+    }
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+        if (soundEnabled) playSound('click');
+    }
+
+    function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+            document.exitFullscreen().catch(() => {});
+        }
+    }
+
+    // ==================== NAVIGATION ====================
+    function showView(viewId) {
+        ['view-home', 'view-memo', 'view-quiz', 'view-result'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+        const target = document.getElementById(viewId);
+        target.classList.remove('hidden');
+        target.classList.remove('animate-pop');
+        void target.offsetWidth; // trigger reflow
+        target.classList.add('animate-pop');
+
+        const isHome = viewId === 'view-home';
+        document.getElementById('btn-home').classList.toggle('hidden', isHome);
+        document.getElementById('header-badge').classList.toggle('hidden', isHome);
+    }
+
+    function goHome() {
+        stopTimer();
+        currentMode = 'home';
+        document.getElementById('home-best-score').textContent = bestChronoScore;
+        showView('view-home');
+        playSound('click');
+    }
+
+    // ==================== MODE MÉMO ====================
+    function renderMemo() {
+        const grid = document.getElementById('memo-grid');
+        grid.innerHTML = WH_WORDS.map((item, idx) => `
+            <div onclick="toggleMemoCard(${idx})" id="memo-card-${idx}"
+                class="memo-card cursor-pointer rounded-3xl border-2 ${item.lightBg} border-slate-200 shadow-md p-[1.5cqw] flex flex-col justify-between relative overflow-hidden">
+                <!-- Face avant -->
+                <div class="flex items-center justify-between">
+                    <span class="px-[1.2cqw] py-[0.3cqw] rounded-xl ${item.bg} text-white font-display font-bold text-title shadow-sm">
+                        ${item.key}
+                    </span>
+                    <span class="text-[2.6cqw]">${item.icon}</span>
+                </div>
+                <div id="memo-front-${idx}" class="my-auto py-[0.5cqw]">
+                    <p class="font-display font-bold text-slate-800 text-question">${item.fr}</p>
+                    <p class="font-bold ${item.text} text-body-adaptive">➜ ${item.tag}</p>
+                </div>
+                <!-- Face exemple (masquée par défaut) -->
+                <div id="memo-back-${idx}" class="hidden my-auto py-[0.4cqw] bg-white/90 rounded-2xl p-[1cqw] border border-slate-200 shadow-inner">
+                    <p class="font-display font-bold text-slate-800 text-body-adaptive leading-snug">« ${item.exampleQ} »</p>
+                    <p class="font-bold ${item.text} text-small-adaptive mt-[0.3cqw]">➜ ${item.exampleA}</p>
+                </div>
+                <p id="memo-hint-${idx}" class="text-slate-400 font-bold text-small-adaptive text-right">
+                    Cliquer pour l'exemple ↻
+                </p>
+            </div>
+        `).join('');
+    }
+
+    function toggleMemoCard(idx) {
+        playSound('click');
+        const front = document.getElementById(`memo-front-${idx}`);
+        const back = document.getElementById(`memo-back-${idx}`);
+        const hint = document.getElementById(`memo-hint-${idx}`);
+        const showingBack = !back.classList.contains('hidden');
+        front.classList.toggle('hidden', !showingBack);
+        back.classList.toggle('hidden', showingBack);
+        hint.textContent = showingBack ? "Cliquer pour l'exemple ↻" : "Cliquer pour le sens ↺";
+    }
+
+    function openMemo() {
+        currentMode = 'memo';
+        document.getElementById('header-badge').textContent = '💡 Mémo / Rappel';
+        renderMemo();
+        showView('view-memo');
+        playSound('click');
+    }
+
+    // ==================== QUIZ EXPRESS & CHRONO ====================
+    function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function renderWhButtons() {
+        const grid = document.getElementById('wh-buttons-grid');
+        grid.innerHTML = WH_WORDS.map(item => `
+            <button id="wh-btn-${item.key}" onclick="selectAnswer('${item.key}')"
+                class="btn-3d ${item.bg} ${item.hover} text-white font-display font-bold py-[1.4cqw] rounded-2xl border-b-[5px] ${item.border} shadow-md text-btn-wh flex flex-col items-center justify-center leading-tight">
+                <span>${item.key}</span>
+                <span class="text-small-adaptive font-normal opacity-90 hidden md:inline">${item.fr}</span>
+            </button>
+        `).join('');
+    }
+
+    function startQuiz(mode) {
+        stopTimer();
+        currentMode = mode;
+        score = 0;
+        streak = 0;
+        maxStreak = 0;
+        currentIndex = 0;
+        isAnswered = false;
+
+        if (mode === 'express') {
+            quizQuestions = shuffleArray(QUESTIONS_BANK).slice(0, 12);
+            document.getElementById('header-badge').textContent = '🎯 Quiz Express (12 questions)';
+        } else {
+            quizQuestions = shuffleArray(QUESTIONS_BANK);
+            timeLeft = 60;
+            document.getElementById('header-badge').textContent = '⚡ Chrono 60s';
+            startTimer();
+        }
+
+        renderWhButtons();
+        updateStatsUI();
+        showView('view-quiz');
+        loadQuestion();
+        playSound('click');
+    }
+
+    function startTimer() {
+        const bar = document.getElementById('quiz-progress-bar');
+        const label = document.getElementById('quiz-progress-label');
+        bar.className = 'h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-1000 linear rounded-full';
+        label.textContent = `${timeLeft}s`;
+        bar.style.width = '100%';
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            label.textContent = `${timeLeft}s`;
+            bar.style.width = `${(timeLeft / 60) * 100}%`;
+            if (timeLeft <= 0) {
+                stopTimer();
+                finishQuiz();
+            }
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function updateStatsUI() {
+        document.getElementById('quiz-score').textContent = score;
+        document.getElementById('quiz-streak').textContent = streak;
+        if (currentMode === 'express') {
+            document.getElementById('quiz-progress-label').textContent = `${currentIndex + 1} / ${quizQuestions.length}`;
+            const bar = document.getElementById('quiz-progress-bar');
+            bar.className = 'h-full bg-gradient-to-r from-indigo-500 to-blue-500 transition-all duration-300 rounded-full';
+            bar.style.width = `${((currentIndex + 1) / quizQuestions.length) * 100}%`;
+        }
+    }
+
+    function loadQuestion() {
+        isAnswered = false;
+        if (currentMode === 'chrono' && currentIndex >= quizQuestions.length) {
+            quizQuestions = shuffleArray(QUESTIONS_BANK);
+            currentIndex = 0;
+        }
+        const q = quizQuestions[currentIndex];
+        const qEl = document.getElementById('q-english');
+        qEl.innerHTML = `<span id="q-blank" class="inline-block min-w-[10cqw] px-[1.5cqw] py-[0.1cqw] border-b-4 border-indigo-400 bg-indigo-50 text-indigo-600 rounded-t-xl mx-1">?</span> ${q.q}`;
+        document.getElementById('q-answer').textContent = q.a;
+
+        // Cacher feedback et bouton suivant
+        document.getElementById('feedback-banner').classList.add('hidden');
+        document.getElementById('btn-next-question').classList.add('hidden');
+
+        // Réactiver les boutons
+        WH_WORDS.forEach(item => {
+            const btn = document.getElementById(`wh-btn-${item.key}`);
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove('opacity-40', 'ring-4', 'ring-emerald-400', 'scale-105', 'animate-shake');
+            }
+        });
+        updateStatsUI();
+    }
+
+    function selectAnswer(chosenKey) {
+        if (isAnswered) return;
+        isAnswered = true;
+
+        const q = quizQuestions[currentIndex];
+        const isCorrect = chosenKey === q.w;
+        const wordMeta = WH_WORDS.find(w => w.key === q.w);
+        const blank = document.getElementById('q-blank');
+        const banner = document.getElementById('feedback-banner');
+        const fIcon = document.getElementById('feedback-icon');
+        const fText = document.getElementById('feedback-text');
+        const card = document.getElementById('question-card');
+
+        // Remplir le trou avec la bonne réponse
+        blank.textContent = q.w;
+        blank.className = `inline-block px-[1.5cqw] py-[0.1cqw] rounded-xl text-white font-bold mx-1 ${wordMeta.bg} shadow-sm`;
+
+        // Griser les autres boutons
+        WH_WORDS.forEach(item => {
+            const btn = document.getElementById(`wh-btn-${item.key}`);
+            btn.disabled = true;
+            if (item.key === q.w) {
+                btn.classList.add('ring-4', 'ring-emerald-400', 'scale-105');
+            } else {
+                btn.classList.add('opacity-40');
+            }
+        });
+
+        if (isCorrect) {
+            score++;
+            streak++;
+            if (streak > maxStreak) maxStreak = streak;
+            playSound('correct');
+            banner.className = 'mt-[1.8cqw] px-[2cqw] py-[0.8cqw] rounded-2xl font-bold text-body-adaptive text-center max-w-[90%] shadow-md animate-pop flex items-center gap-[1cqw] bg-emerald-100 text-emerald-800 border-2 border-emerald-300';
+            fIcon.textContent = '✅';
+            fText.textContent = `Bravo ! ${q.exp}`;
+        } else {
+            streak = 0;
+            playSound('wrong');
+            card.classList.add('animate-shake');
+            setTimeout(() => card.classList.remove('animate-shake'), 400);
+            banner.className = 'mt-[1.8cqw] px-[2cqw] py-[0.8cqw] rounded-2xl font-bold text-body-adaptive text-center max-w-[90%] shadow-md animate-pop flex items-center gap-[1cqw] bg-rose-100 text-rose-800 border-2 border-rose-300';
+            fIcon.textContent = '❌';
+            fText.textContent = `Pas tout à fait ! ${q.exp}`;
+        }
+
+        updateStatsUI();
+
+        if (currentMode === 'express') {
+            document.getElementById('btn-next-question').classList.remove('hidden');
+        } else {
+            // En mode Chrono, on enchaîne automatiquement rapidement
+            setTimeout(() => {
+                if (timeLeft > 0 && currentMode === 'chrono') {
+                    currentIndex++;
+                    loadQuestion();
+                }
+            }, isCorrect ? 650 : 1200);
+        }
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        if (currentIndex >= quizQuestions.length) {
+            finishQuiz();
+        } else {
+            loadQuestion();
+        }
+    }
+
+    function finishQuiz() {
+        stopTimer();
+        playSound('win');
+        showView('view-result');
+
+        document.getElementById('result-streak').textContent = `🔥 ${maxStreak}`;
+
+        if (currentMode === 'express') {
+            document.getElementById('result-score').textContent = `${score} / ${quizQuestions.length}`;
+            const pct = score / quizQuestions.length;
+            if (pct >= 0.85) {
+                document.getElementById('result-emoji').textContent = '🏆';
+                document.getElementById('result-title').textContent = 'Excellent travail !';
+                document.getElementById('result-subtitle').textContent = 'Vous maîtrisez parfaitement les mots interrogatifs !';
+            } else if (pct >= 0.5) {
+                document.getElementById('result-emoji').textContent = '👏';
+                document.getElementById('result-title').textContent = 'Bien joué !';
+                document.getElementById('result-subtitle').textContent = 'Encore un petit effort pour atteindre le sans-faute.';
+            } else {
+                document.getElementById('result-emoji').textContent = '💪';
+                document.getElementById('result-title').textContent = 'On continue !';
+                document.getElementById('result-subtitle').textContent = 'Faites un petit tour dans le Mémo pour réviser.';
+            }
+        } else {
+            document.getElementById('result-score').textContent = `${score} pts`;
+            if (score > bestChronoScore) {
+                bestChronoScore = score;
+                localStorage.setItem('wh_best_chrono', String(bestChronoScore));
+                document.getElementById('result-emoji').textContent = '🎉';
+                document.getElementById('result-title').textContent = 'Nouveau record !';
+                document.getElementById('result-subtitle').textContent = `Incroyable ! La classe a atteint ${score} bonnes réponses en 60s.`;
+            } else {
+                document.getElementById('result-emoji').textContent = '⚡';
+                document.getElementById('result-title').textContent = 'Temps écoulé !';
+                document.getElementById('result-subtitle').textContent = `Record actuel de la classe : ${bestChronoScore} pts.`;
+            }
+        }
+    }
+
+    function replayCurrentMode() {
+        startQuiz(currentMode);
+    }
+
+    // Initialisation au chargement
+    window.onload = function() {
+        document.getElementById('home-best-score').textContent = bestChronoScore;
+    };
+</script>
+</body>
+</html>
